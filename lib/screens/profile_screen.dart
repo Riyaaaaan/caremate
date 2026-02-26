@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/auth_service.dart';
+import '../services/notification_service.dart';
+import '../theme/app_theme.dart';
+
+const String _keyHealthReminders = 'caremate_health_reminders';
+
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _healthRemindersEnabled = false;
+  bool _remindersLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHealthRemindersPref();
+  }
+
+  Future<void> _loadHealthRemindersPref() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _healthRemindersEnabled = prefs.getBool(_keyHealthReminders) ?? false;
+      _remindersLoading = false;
+    });
+  }
+
+  Future<void> _setHealthReminders(bool enabled) async {
+    setState(() => _remindersLoading = true);
+    final prefs = await SharedPreferences.getInstance();
+    if (enabled) {
+      await NotificationService.enableHealthReminders();
+      await prefs.setBool(_keyHealthReminders, true);
+    } else {
+      await NotificationService.cancelHealthReminders();
+      await prefs.setBool(_keyHealthReminders, false);
+    }
+    if (mounted) {
+      setState(() {
+        _healthRemindersEnabled = enabled;
+        _remindersLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(enabled ? 'Health reminders enabled' : 'Health reminders disabled'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthService>();
+    final profile = auth.profile;
+    return Scaffold(
+      backgroundColor: AppTheme.surface,
+      appBar: AppBar(
+        title: const Text('Profile & settings'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        children: [
+          if (profile != null) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 36,
+                      backgroundColor: AppTheme.primary.withValues(alpha: 0.15),
+                      child: const Icon(Icons.person_rounded, size: 40, color: AppTheme.primary),
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(profile.name, style: Theme.of(context).textTheme.titleLarge),
+                          const SizedBox(height: 4),
+                          Text(
+                            profile.email,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            'Age: ${profile.age}',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                          ),
+                          if (profile.dependencyCategory != null) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primary.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                profile.dependencyCategory!,
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppTheme.primary),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+          _sectionLabel(context, 'Health'),
+          const SizedBox(height: 8),
+          _profileTile(
+            context,
+            icon: Icons.favorite_border_rounded,
+            title: 'Daily log',
+            subtitle: 'Track water, exercise, sleep & mood',
+            onTap: () => context.push('/daily-health'),
+          ),
+          _profileTile(
+            context,
+            icon: Icons.assignment_outlined,
+            title: 'Retake health assessment',
+            subtitle: 'Update your dependency category',
+            onTap: () => context.push('/assessment'),
+          ),
+          const SizedBox(height: 24),
+          _sectionLabel(context, 'Notifications'),
+          const SizedBox(height: 8),
+          Card(
+            child: SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+              secondary: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.secondary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.notifications_active_outlined, color: AppTheme.secondary, size: 22),
+              ),
+              title: const Text('Health reminders'),
+              subtitle: const Text('Hydration & exercise prompts'),
+              value: _healthRemindersEnabled,
+              onChanged: _remindersLoading ? null : _setHealthReminders,
+            ),
+          ),
+          const SizedBox(height: 24),
+          _sectionLabel(context, 'Account'),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.error.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.logout_rounded, color: AppTheme.error, size: 22),
+              ),
+              title: const Text('Sign out', style: TextStyle(color: AppTheme.error, fontWeight: FontWeight.w600)),
+              onTap: () async {
+                await auth.signOut();
+                if (context.mounted) context.go('/login');
+              },
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionLabel(BuildContext context, String label) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        label.toUpperCase(),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppTheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.8,
+            ),
+      ),
+    );
+  }
+
+  Widget _profileTile(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Card(
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppTheme.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: AppTheme.primary, size: 22),
+          ),
+          title: Text(title),
+          subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+          trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.onSurfaceVariant),
+          onTap: onTap,
+        ),
+      ),
+    );
+  }
+}

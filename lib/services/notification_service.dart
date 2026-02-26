@@ -1,0 +1,221 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'package:timezone/data/latest.dart' as tz_data;
+
+class NotificationService {
+  static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  static bool _initialized = false;
+
+  static Future<void> init() async {
+    if (_initialized) return;
+    tz_data.initializeTimeZones();
+    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const ios = DarwinInitializationSettings();
+    await _plugin.initialize(
+      const InitializationSettings(android: android, iOS: ios),
+      onDidReceiveNotificationResponse: _onSelect,
+    );
+    _initialized = true;
+  }
+
+  /// Request notification permission (Android 13+). Call after init().
+  static Future<bool> requestPermission() async {
+    await init();
+    if (Platform.isAndroid) {
+      final granted = await _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+      return granted ?? false;
+    }
+    return true;
+  }
+
+  static void _onSelect(NotificationResponse response) {
+    // Could navigate to reminder or medicine screen
+  }
+
+  static Future<void> scheduleMedicineReminder({
+    required int id,
+    required String title,
+    required String body,
+    required int hour,
+    required int minute,
+  }) async {
+    await init();
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (scheduled.isBefore(now)) scheduled = scheduled.add(const Duration(days: 1));
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'caremate_meds',
+        'Medication Reminders',
+        importance: Importance.high,
+      ),
+      iOS: DarwinNotificationDetails(),
+    );
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduled,
+        details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    } on PlatformException catch (e) {
+      if (e.code == 'exact_alarms_not_permitted') {
+        // User has not granted exact alarm permission (Android 13+). Use inexact scheduling.
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduled,
+          details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  /// Schedule medicine reminder for a specific weekday. dayOfWeek: 1 = Monday, 7 = Sunday.
+  /// Schedules the next occurrence of that weekday at hour:minute.
+  static Future<void> scheduleMedicineReminderOnDay({
+    required int id,
+    required String title,
+    required String body,
+    required int dayOfWeek,
+    required int hour,
+    required int minute,
+  }) async {
+    await init();
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = _nextWeekdayAt(now, dayOfWeek, hour, minute);
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'caremate_meds',
+        'Medication Reminders',
+        importance: Importance.high,
+      ),
+      iOS: DarwinNotificationDetails(),
+    );
+    await _schedule(id, scheduled, title, body, details);
+  }
+
+  /// Next occurrence of weekday (1=Mon..7=Sun) at hour:minute in local time.
+  static tz.TZDateTime _nextWeekdayAt(tz.TZDateTime from, int dayOfWeek, int hour, int minute) {
+    var d = tz.TZDateTime(tz.local, from.year, from.month, from.day, hour, minute);
+    int currentWeekday = from.weekday;
+    int daysToAdd = dayOfWeek - currentWeekday;
+    if (daysToAdd < 0) daysToAdd += 7;
+    if (daysToAdd == 0 && d.isBefore(from)) daysToAdd = 7;
+    d = d.add(Duration(days: daysToAdd));
+    return d;
+  }
+
+  static Future<void> cancelReminder(int id) async {
+    await _plugin.cancel(id);
+  }
+
+  static Future<void> cancelAll() async {
+    await _plugin.cancelAll();
+  }
+
+  /// Smart notification: hydration reminder. Pass unique id per time slot (e.g. -100, -101, -102).
+  static Future<void> scheduleHydrationReminder({
+    required int id,
+    required int hour,
+    required int minute,
+  }) async {
+    await init();
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (scheduled.isBefore(now)) scheduled = scheduled.add(const Duration(days: 1));
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'caremate_hydration',
+        'Hydration Reminders',
+        importance: Importance.defaultImportance,
+      ),
+      iOS: DarwinNotificationDetails(),
+    );
+    await _schedule(id, scheduled, 'Stay hydrated', 'Time for a glass of water', details);
+  }
+
+  /// Smart notification: exercise prompt.
+  static Future<void> scheduleExerciseReminder({
+    required int hour,
+    required int minute,
+  }) async {
+    await init();
+    const id = -110;
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (scheduled.isBefore(now)) scheduled = scheduled.add(const Duration(days: 1));
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'caremate_exercise',
+        'Exercise Reminders',
+        importance: Importance.defaultImportance,
+      ),
+      iOS: DarwinNotificationDetails(),
+    );
+    await _schedule(id, scheduled, 'Move a little', 'A short walk or stretch can help you feel better', details);
+  }
+
+  /// Enable daily health reminders: 3 hydration (10:00, 14:00, 18:00) + 1 exercise (9:00).
+  static Future<void> enableHealthReminders() async {
+    await scheduleHydrationReminder(id: -100, hour: 10, minute: 0);
+    await scheduleHydrationReminder(id: -101, hour: 14, minute: 0);
+    await scheduleHydrationReminder(id: -102, hour: 18, minute: 0);
+    await scheduleExerciseReminder(hour: 9, minute: 0);
+  }
+
+  static Future<void> _schedule(
+    int id,
+    tz.TZDateTime scheduled,
+    String title,
+    String body,
+    NotificationDetails details,
+  ) async {
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        title,
+        body,
+        scheduled,
+        details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    } on PlatformException catch (e) {
+      if (e.code == 'exact_alarms_not_permitted') {
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduled,
+          details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  /// Cancel health reminders (hydration & exercise).
+  static Future<void> cancelHealthReminders() async {
+    await _plugin.cancel(-100);
+    await _plugin.cancel(-101);
+    await _plugin.cancel(-102);
+    await _plugin.cancel(-110);
+  }
+}
