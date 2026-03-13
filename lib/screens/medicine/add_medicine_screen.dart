@@ -123,36 +123,11 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
         widget.initialMedicine!.scheduleTimes,
       );
       await FirestoreService.updateMedicine(medicine);
-      int notifId = medicine.id!.hashCode;
-      for (final day in daysOfWeek) {
-        for (final slot in scheduleTimes) {
-          await NotificationService.scheduleMedicineReminderOnDay(
-            id: notifId,
-            title: 'CareMate reminder',
-            body: 'Time for ${medicine.name}',
-            dayOfWeek: day,
-            hour: slot.hour,
-            minute: slot.minute,
-          );
-          notifId++;
-        }
-      }
+      await NotificationService.scheduleMedicineRemindersUpcoming(medicine);
     } else {
       final id = await FirestoreService.addMedicine(medicine);
-      int notifId = id.hashCode;
-      for (final day in daysOfWeek) {
-        for (final slot in scheduleTimes) {
-          await NotificationService.scheduleMedicineReminderOnDay(
-            id: notifId,
-            title: 'CareMate reminder',
-            body: 'Time for ${medicine.name}',
-            dayOfWeek: day,
-            hour: slot.hour,
-            minute: slot.minute,
-          );
-          notifId++;
-        }
-      }
+      final medicineWithId = medicine.copyWith(id: id);
+      await NotificationService.scheduleMedicineRemindersUpcoming(medicineWithId);
     }
 
     setState(() => _loading = false);

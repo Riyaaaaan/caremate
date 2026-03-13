@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:app_settings/app_settings.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
@@ -18,19 +21,29 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _healthRemindersEnabled = false;
   bool _remindersLoading = true;
+  bool _showExactAlarmPrompt = false;
 
   @override
   void initState() {
     super.initState();
     _loadHealthRemindersPref();
+    _loadExactAlarmPrompt();
   }
 
   Future<void> _loadHealthRemindersPref() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _healthRemindersEnabled = prefs.getBool(_keyHealthReminders) ?? false;
-      _remindersLoading = false;
-    });
+    if (mounted) {
+      setState(() {
+        _healthRemindersEnabled = prefs.getBool(_keyHealthReminders) ?? false;
+        _remindersLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadExactAlarmPrompt() async {
+    if (!Platform.isAndroid) return;
+    final show = await NotificationService.shouldPromptForExactAlarms();
+    if (mounted) setState(() => _showExactAlarmPrompt = show);
   }
 
   Future<void> _setHealthReminders(bool enabled) async {
@@ -139,6 +152,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 24),
           _sectionLabel(context, 'Notifications'),
           const SizedBox(height: 8),
+          if (_showExactAlarmPrompt) ...[
+            Card(
+              color: AppTheme.primary.withValues(alpha: 0.06),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.schedule, color: AppTheme.primary, size: 22),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'More precise reminder times',
+                            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Allow "Alarms & reminders" in app settings so reminders fire at the exact time you set.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: () => AppSettings.openAppSettings(type: AppSettingsType.settings),
+                      icon: const Icon(Icons.settings, size: 18),
+                      label: const Text('Open settings'),
+                    )
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           Card(
             child: SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),

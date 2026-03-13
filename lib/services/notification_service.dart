@@ -4,6 +4,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/medicine.dart';
+
+const String _keyExactAlarmsDenied = 'caremate_exact_alarms_denied';
+
+/// Number of weeks of medicine reminders to schedule in advance so they fire
+/// even when the app is closed or killed.
+const int _medicineReminderWeeks = 4;
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
@@ -12,6 +22,13 @@ class NotificationService {
   static Future<void> init() async {
     if (_initialized) return;
     tz_data.initializeTimeZones();
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      final name = info.identifier;
+      tz.setLocalLocation(tz.getLocation(name));
+    } catch (_) {
+      // Fallback: tz.local remains default (UTC) if platform timezone unavailable
+    }
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const ios = DarwinInitializationSettings();
     await _plugin.initialize(
@@ -68,7 +85,8 @@ class NotificationService {
       );
     } on PlatformException catch (e) {
       if (e.code == 'exact_alarms_not_permitted') {
-        // User has not granted exact alarm permission (Android 13+). Use inexact scheduling.
+        await _markExactAlarmsDenied();
+        // User has not granted exact alarm permission (Android 12+). Use inexact scheduling.
         await _plugin.zonedSchedule(
           id,
           title,
@@ -82,6 +100,20 @@ class NotificationService {
         rethrow;
       }
     }
+  }
+
+  static Future<void> _markExactAlarmsDenied() async {
+    if (!Platform.isAndroid) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyExactAlarmsDenied, true);
+  }
+
+  /// True on Android when the app has fallen back to inexact alarms (user can grant
+  /// "Alarms & reminders" in app settings for more precise reminder times).
+  static Future<bool> shouldPromptForExactAlarms() async {
+    if (!Platform.isAndroid) return false;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyExactAlarmsDenied) ?? false;
   }
 
   /// Schedule medicine reminder for a specific weekday. dayOfWeek: 1 = Monday, 7 = Sunday.
@@ -123,13 +155,65 @@ class NotificationService {
     await _plugin.cancel(id);
   }
 
-  /// Cancel all scheduled notification reminders for a medicine (same id pattern as scheduleMedicineReminderOnDay).
-  static Future<void> cancelMedicineReminders(String? medicineId, List<int> daysOfWeek, List<dynamic> scheduleTimes) async {
+  /// Cancel all scheduled notification reminders for a medicine (including multi-week IDs).
+  static Future<void> cancelMedicineReminders(String? medicineId, List<int> daysOfWeek, List<dynamic> scheduleTimes, {int weeks = _medicineReminderWeeks}) async {
     if (medicineId == null) return;
-    int notifId = medicineId.hashCode;
-    final count = daysOfWeek.length * scheduleTimes.length;
-    for (int i = 0; i < count; i++) {
-      await _plugin.cancel(notifId + i);
+    final baseId = medicineId.hashCode.abs() % 100000;
+    final slotCount = scheduleTimes.length;
+    for (final dayOfWeek in daysOfWeek) {
+      for (int slotIndex = 0; slotIndex < slotCount; slotIndex++) {
+        for (int week = 0; week < weeks; week++) {
+          final id = baseId + (dayOfWeek - 1) * 100 + slotIndex * 10 + week * 5000;
+          await _plugin.cancel(id);
+        }
+      }
+    }
+  }
+
+  /// Schedules the next [weeks] occurrences for each (day, time) so reminders fire
+  /// when the app is closed or killed. Call when adding/editing a medicine or on app open.
+  static Future<void> scheduleMedicineRemindersUpcoming(Medicine m, {int weeks = _medicineReminderWeeks}) async {
+    if (m.id == null || !m.isActive) return;
+    await init();
+    final baseId = m.id!.hashCode.abs() % 100000;
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'caremate_meds',
+        'Medication Reminders',
+        importance: Importance.high,
+      ),
+      iOS: DarwinNotificationDetails(),
+    );
+    final now = tz.TZDateTime.now(tz.local);
+    int slotIndex = 0;
+    for (final dayOfWeek in m.daysOfWeek) {
+      for (final slot in m.scheduleTimes) {
+        var scheduled = _nextWeekdayAt(now, dayOfWeek, slot.hour, slot.minute);
+        for (int week = 0; week < weeks; week++) {
+          final id = baseId + (dayOfWeek - 1) * 100 + slotIndex * 10 + week * 5000;
+          await _schedule(
+            id,
+            scheduled,
+            'CareMate reminder',
+            'Time for ${m.name}',
+            details,
+          );
+          scheduled = scheduled.add(const Duration(days: 7));
+        }
+        slotIndex++;
+      }
+    }
+  }
+
+  /// Reschedule all active medicine reminders (e.g. on app start). Ensures reminders
+  /// keep firing when the app is closed. Call when user is logged in with [medicines].
+  static Future<void> rescheduleAllMedicineReminders(List<Medicine> medicines) async {
+    await init();
+    for (final m in medicines) {
+      await cancelMedicineReminders(m.id, m.daysOfWeek, m.scheduleTimes);
+    }
+    for (final m in medicines.where((m) => m.isActive)) {
+      await scheduleMedicineRemindersUpcoming(m);
     }
   }
 
@@ -206,6 +290,7 @@ class NotificationService {
       );
     } on PlatformException catch (e) {
       if (e.code == 'exact_alarms_not_permitted') {
+        await _markExactAlarmsDenied();
         await _plugin.zonedSchedule(
           id,
           title,

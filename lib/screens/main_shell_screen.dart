@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../services/auth_service.dart';
+import '../services/firestore_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import 'dashboard_screen.dart';
@@ -18,11 +20,24 @@ class MainShellScreen extends StatefulWidget {
 
 class _MainShellScreenState extends State<MainShellScreen> {
   int _selectedIndex = 0;
+  bool _rescheduledOnce = false;
 
   @override
   void initState() {
     super.initState();
     NotificationService.requestPermission();
+  }
+
+  Future<void> _rescheduleRemindersWhenLoggedIn(String uid) async {
+    try {
+      final medicines = await FirestoreService.medicinesStream(uid).first;
+      await NotificationService.rescheduleAllMedicineReminders(medicines);
+      final prefs = await SharedPreferences.getInstance();
+      final healthRemindersEnabled = prefs.getBool('caremate_health_reminders') ?? false;
+      if (healthRemindersEnabled) {
+        await NotificationService.enableHealthReminders();
+      }
+    } catch (_) {}
   }
 
   static const List<_NavItem> _navItems = [
@@ -41,6 +56,14 @@ class _MainShellScreenState extends State<MainShellScreen> {
         if (context.mounted) context.go('/login');
       });
       return const SizedBox.shrink();
+    }
+
+    // Reschedule reminders once when app opens so they keep firing when app is closed.
+    if (!_rescheduledOnce) {
+      _rescheduledOnce = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _rescheduleRemindersWhenLoggedIn(uid);
+      });
     }
 
     return Scaffold(

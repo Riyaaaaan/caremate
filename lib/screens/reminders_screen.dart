@@ -105,6 +105,11 @@ class RemindersScreen extends StatelessWidget {
                         value: m.isActive,
                         onChanged: (v) async {
                           await FirestoreService.updateMedicine(m.copyWith(isActive: v));
+                          if (v) {
+                            await NotificationService.scheduleMedicineRemindersUpcoming(m.copyWith(isActive: true));
+                          } else if (m.id != null) {
+                            await NotificationService.cancelMedicineReminders(m.id, m.daysOfWeek, m.scheduleTimes);
+                          }
                         },
                       ),
                     ],
