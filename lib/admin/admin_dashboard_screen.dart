@@ -42,8 +42,27 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget build(BuildContext context) {
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Admin'), backgroundColor: AppTheme.primary, foregroundColor: Colors.white),
-        body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!), TextButton(onPressed: _load, child: const Text('Retry'))])),
+        backgroundColor: AppTheme.surface,
+        appBar: AppBar(title: const Text('Admin')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.error_outline_rounded, size: 48, color: AppTheme.onSurfaceVariant.withValues(alpha: 0.6)),
+                const SizedBox(height: 16),
+                Text(_error!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh_rounded, size: 20),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
     final users = _users ?? [];
@@ -53,13 +72,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final noCategory = users.where((u) => u.dependencyCategory == null || u.dependencyCategory!.isEmpty).length;
 
     return Scaffold(
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Admin dashboard'),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout_rounded),
             onPressed: () async {
               await context.read<AuthService>().signOut();
               if (context.mounted) context.go('/login');
@@ -78,15 +96,28 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Total users', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.grey[600])),
-                    Text('${users.length}', style: Theme.of(context).textTheme.headlineMedium),
+                    Text(
+                      'Total users',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${users.length}',
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.5,
+                          ),
+                    ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            Text('Dependency distribution', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
+            const SizedBox(height: 20),
+            Text(
+              'Dependency distribution',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
@@ -96,8 +127,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
-                          Text('$independent', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppTheme.success)),
-                          const Text('Independent', style: TextStyle(fontSize: 12), textAlign: TextAlign.center),
+                          Text(
+                            '$independent',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  color: AppTheme.success,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text('Independent', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.onSurfaceVariant)),
                         ],
                       ),
                     ),
@@ -106,13 +144,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Card(
-                    color: Colors.orange.withValues(alpha: 0.1),
+                    color: AppTheme.warning.withValues(alpha: 0.12),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
-                          Text('$moderate', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.orange)),
-                          const Text('Moderate', style: TextStyle(fontSize: 12), textAlign: TextAlign.center),
+                          Text(
+                            '$moderate',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  color: AppTheme.warning,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text('Moderate', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.onSurfaceVariant)),
                         ],
                       ),
                     ),
@@ -126,8 +171,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
-                          Text('$high', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppTheme.error)),
-                          const Text('High', style: TextStyle(fontSize: 12), textAlign: TextAlign.center),
+                          Text(
+                            '$high',
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  color: AppTheme.error,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text('High', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.onSurfaceVariant)),
                         ],
                       ),
                     ),
@@ -138,14 +190,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             if (noCategory > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('Not assessed: $noCategory', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey[600])),
+                child: Text(
+                  'Not assessed: $noCategory',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                ),
               ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
             FilledButton.icon(
               onPressed: () => context.push('/admin/users'),
-              icon: const Icon(Icons.people),
+              icon: const Icon(Icons.people_rounded, size: 20),
               label: const Text('View all users'),
-              style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
+              style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 52)),
             ),
           ],
         ),

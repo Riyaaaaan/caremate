@@ -144,10 +144,9 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
   Widget build(BuildContext context) {
     final isEdit = widget.initialMedicine != null;
     return Scaffold(
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: Text(isEdit ? 'Edit reminder' : 'Add medicine'),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -170,8 +169,11 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            Text('Take with food', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            Text(
+              'Take with food',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 10),
             SegmentedButton<FoodTiming>(
               segments: const [
                 ButtonSegment(value: FoodTiming.anytime, label: Text('Anytime')),
@@ -267,13 +269,18 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                         }
                       });
                     },
-                    selectedColor: AppTheme.primary.withValues(alpha: 0.3),
+                    selectedColor: AppTheme.primary.withValues(alpha: 0.25),
+                    checkmarkColor: AppTheme.primary,
+                    side: BorderSide(
+                      color: selected ? AppTheme.primary : AppTheme.outline,
+                      width: selected ? 1.5 : 1,
+                    ),
                   );
                 }),
               ),
             ],
             const SizedBox(height: 24),
-            Text('Reminder times', style: Theme.of(context).textTheme.titleMedium),
+            Text('Reminder times', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

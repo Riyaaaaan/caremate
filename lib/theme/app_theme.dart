@@ -9,15 +9,30 @@ class AppTheme {
   static const Color primaryLight = Color(0xFF5EEAD4);
   static const Color secondary = Color(0xFF6366F1);
   static const Color secondaryLight = Color(0xFFA5B4FC);
-  // Surfaces: soft neutrals
-  static const Color surface = Color(0xFFF8FAFC);
-  static const Color surfaceVariant = Color(0xFFF1F5F9);
+  // Surfaces: soft neutrals with subtle warmth
+  static const Color surface = Color(0xFFF1F5F9);
+  static const Color surfaceVariant = Color(0xFFE2E8F0);
   static const Color surfaceContainer = Color(0xFFFFFFFF);
   static const Color onSurface = Color(0xFF0F172A);
   static const Color onSurfaceVariant = Color(0xFF64748B);
   static const Color error = Color(0xFFDC2626);
   static const Color success = Color(0xFF059669);
   static const Color warning = Color(0xFFD97706);
+  static const Color outline = Color(0xFFE2E8F0);
+
+  /// Soft shadow for elevated cards (modern, subtle depth).
+  static List<BoxShadow> get cardShadow => [
+        BoxShadow(
+          color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+          blurRadius: 16,
+          offset: const Offset(0, 4),
+        ),
+        BoxShadow(
+          color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+          blurRadius: 6,
+          offset: const Offset(0, 2),
+        ),
+      ];
 
   static ThemeData get light {
     final colorScheme = ColorScheme.light(
@@ -31,7 +46,7 @@ class AppTheme {
       surfaceContainerHighest: surfaceVariant,
       error: error,
       onError: Colors.white,
-      outline: const Color(0xFFE2E8F0),
+      outline: outline,
     );
 
     return ThemeData(
@@ -42,13 +57,13 @@ class AppTheme {
       textTheme: _buildTextTheme(GoogleFonts.plusJakartaSansTextTheme(), colorScheme),
       appBarTheme: AppBarTheme(
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         backgroundColor: primary,
         foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 20,
+          fontSize: 18,
           fontWeight: FontWeight.w600,
           color: Colors.white,
           letterSpacing: -0.3,
@@ -56,7 +71,8 @@ class AppTheme {
         iconTheme: const IconThemeData(color: Colors.white, size: 24),
       ),
       cardTheme: CardThemeData(
-        elevation: 0,
+        elevation: 1,
+        shadowColor: const Color(0xFF0F172A).withValues(alpha: 0.06),
         color: surfaceContainer,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -78,6 +94,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: primary,
           foregroundColor: Colors.white,
+          elevation: 0,
           minimumSize: const Size(double.infinity, 56),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -90,7 +107,7 @@ class AppTheme {
           minimumSize: const Size(0, 52),
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          side: const BorderSide(color: Color(0xFFE2E8F0)),
+          side: const BorderSide(color: outline),
           textStyle: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w500),
         ),
       ),
@@ -100,7 +117,7 @@ class AppTheme {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: const BorderSide(color: outline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -118,14 +135,24 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         labelStyle: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w500),
       ),
-      dividerTheme: const DividerThemeData(color: Color(0xFFE2E8F0), thickness: 1),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          shape: WidgetStateProperty.all(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+          padding: WidgetStateProperty.all(const EdgeInsets.symmetric(vertical: 12, horizontal: 16)),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(color: outline, thickness: 1),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        titleTextStyle: GoogleFonts.plusJakartaSans(fontSize: 20, fontWeight: FontWeight.w600),
       ),
     );
   }

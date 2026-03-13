@@ -62,9 +62,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       appBar: AppBar(
         title: const Text('Create account'),
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.go('/login'),
@@ -95,14 +95,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Expanded(
                 child: Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppTheme.surface,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                     boxShadow: [
                       BoxShadow(
-                        color: Color(0x0D000000),
-                        blurRadius: 20,
-                        offset: Offset(0, -4),
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                        blurRadius: 24,
+                        offset: const Offset(0, -4),
                       ),
                     ],
                   ),

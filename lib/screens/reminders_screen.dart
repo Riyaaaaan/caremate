@@ -16,10 +16,9 @@ class RemindersScreen extends StatelessWidget {
     final uid = context.watch<AuthService>().currentUser?.uid;
     if (uid == null) return const SizedBox.shrink();
     return Scaffold(
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Reminders'),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
       ),
       body: StreamBuilder<List<Medicine>>(
         stream: FirestoreService.medicinesStream(uid),
@@ -27,15 +26,33 @@ class RemindersScreen extends StatelessWidget {
           final list = snap.data ?? [];
           if (list.isEmpty) {
             return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.notifications_none, size: 64, color: Colors.grey[400]),
-                  const SizedBox(height: 16),
-                  Text('No reminders yet', style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 8),
-                  Text('Add medicines to get reminders', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey[600])),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.08),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.notifications_none_rounded, size: 56, color: AppTheme.primary.withValues(alpha: 0.7)),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      'No reminders yet',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Add medicines to get reminders',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
             );
           }
@@ -46,10 +63,26 @@ class RemindersScreen extends StatelessWidget {
               final m = list[i];
               return Card(
                 child: ListTile(
-                  leading: const Icon(Icons.medication_liquid, color: AppTheme.primary),
-                  title: Text(m.name),
-                  subtitle: Text(
-                    '${m.daysDisplay} • ${m.scheduleTimes.map((s) => DateFormat.jm().format(DateTime(2000, 1, 1, s.hour, s.minute))).join(', ')}',
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  leading: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
+                    ),
+                    child: const Icon(Icons.medication_liquid_rounded, color: AppTheme.primary, size: 24),
+                  ),
+                  title: Text(
+                    m.name,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${m.daysDisplay} • ${m.scheduleTimes.map((s) => DateFormat.jm().format(DateTime(2000, 1, 1, s.hour, s.minute))).join(', ')}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.onSurfaceVariant),
+                    ),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -60,7 +93,7 @@ class RemindersScreen extends StatelessWidget {
                         onSelected: (value) async {
                           if (value == 'edit') {
                             context.push('/medicine/edit', extra: m);
-                          } else if (value == 'delete') {
+                          } else                             if (value == 'delete') {
                             final confirm = await showDialog<bool>(
                               context: context,
                               builder: (ctx) => AlertDialog(
@@ -73,7 +106,7 @@ class RemindersScreen extends StatelessWidget {
                                   ),
                                   FilledButton(
                                     onPressed: () => Navigator.of(ctx).pop(true),
-                                    style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                                    style: FilledButton.styleFrom(backgroundColor: AppTheme.error),
                                     child: const Text('Delete'),
                                   ),
                                 ],

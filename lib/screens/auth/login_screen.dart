@@ -55,14 +55,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 Expanded(
                   child: Container(
                     width: double.infinity,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppTheme.surface,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                       boxShadow: [
                         BoxShadow(
-                          color: Color(0x0D000000),
-                          blurRadius: 20,
-                          offset: Offset(0, -4),
+                          color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                          blurRadius: 24,
+                          offset: const Offset(0, -4),
                         ),
                       ],
                     ),
@@ -160,22 +160,36 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: Colors.white.withValues(alpha: 0.18),
               shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: const Icon(Icons.favorite_rounded, size: 48, color: Colors.white),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
           Text(
             'Welcome back',
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                ),
           ),
           const SizedBox(height: 8),
           Text(
             'Sign in to continue your health journey',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.white.withValues(alpha: 0.9)),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  height: 1.4,
+                ),
             textAlign: TextAlign.center,
           ),
         ],

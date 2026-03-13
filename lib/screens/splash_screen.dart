@@ -101,34 +101,35 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(28),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: Colors.white.withValues(alpha: 0.18),
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.1),
-                              blurRadius: 24,
+                              color: Colors.black.withValues(alpha: 0.12),
+                              blurRadius: 32,
                               offset: const Offset(0, 8),
                             ),
                           ],
                         ),
                         child: const Icon(Icons.favorite_rounded, size: 64, color: Colors.white),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 32),
                       Text(
                         'CareMate',
                         style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                               color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6,
                             ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       Text(
                         'Your health companion',
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.9),
+                              color: Colors.white.withValues(alpha: 0.92),
+                              letterSpacing: 0.2,
                             ),
                       ),
                       const SizedBox(height: 48),

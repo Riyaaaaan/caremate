@@ -80,47 +80,81 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: const Text('Profile & settings'),
       ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
         children: [
           if (profile != null) ...[
-            Card(
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppTheme.outline.withValues(alpha: 0.5)),
+                boxShadow: AppTheme.cardShadow,
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 36,
-                      backgroundColor: AppTheme.primary.withValues(alpha: 0.15),
-                      child: const Icon(Icons.person_rounded, size: 40, color: AppTheme.primary),
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primary.withValues(alpha: 0.2),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: CircleAvatar(
+                        radius: 36,
+                        backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
+                        child: const Icon(Icons.person_rounded, size: 40, color: AppTheme.primary),
+                      ),
                     ),
                     const SizedBox(width: 20),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(profile.name, style: Theme.of(context).textTheme.titleLarge),
-                          const SizedBox(height: 4),
+                          Text(
+                            profile.name,
+                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.2,
+                                ),
+                          ),
+                          const SizedBox(height: 6),
                           Text(
                             profile.email,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: AppTheme.onSurfaceVariant,
+                                  fontSize: 14,
+                                ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
                             'Age: ${profile.age}',
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: AppTheme.onSurfaceVariant,
+                                  fontSize: 14,
+                                ),
                           ),
                           if (profile.dependencyCategory != null) ...[
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                               decoration: BoxDecoration(
                                 color: AppTheme.primary.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
                               ),
                               child: Text(
                                 profile.dependencyCategory!,
-                                style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppTheme.primary),
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                      color: AppTheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                               ),
                             ),
                           ],
@@ -131,7 +165,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
           ],
           _sectionLabel(context, 'Health'),
           const SizedBox(height: 8),
@@ -235,13 +269,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _sectionLabel(BuildContext context, String label) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4),
+      padding: const EdgeInsets.only(left: 4, bottom: 2),
       child: Text(
         label.toUpperCase(),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: AppTheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.8,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.2,
+              fontSize: 12,
             ),
       ),
     );
@@ -255,21 +290,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required VoidCallback onTap,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Card(
         child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           leading: Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: AppTheme.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.primary.withValues(alpha: 0.15)),
             ),
             child: Icon(icon, color: AppTheme.primary, size: 22),
           ),
-          title: Text(title),
-          subtitle: Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-          trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.onSurfaceVariant),
+          title: Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.onSurfaceVariant),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.onSurfaceVariant, size: 22),
           onTap: onTap,
         ),
       ),

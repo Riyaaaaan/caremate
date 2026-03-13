@@ -47,10 +47,9 @@ class _HealthAssessmentScreenState extends State<HealthAssessmentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Health Assessment'),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -60,7 +59,7 @@ class _HealthAssessmentScreenState extends State<HealthAssessmentScreen> {
             const SizedBox(height: 16),
             Text(
               'Help us understand your habits. This helps personalize your reminders.',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.grey[700]),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppTheme.onSurfaceVariant, height: 1.4),
             ),
             const SizedBox(height: 24),
             _SliderCard(
@@ -125,15 +124,36 @@ class _SliderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(subtitle, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey[600])),
-            Slider(value: value, onChanged: onChanged),
-            Text('${(value * 100).round()}%', style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: AppTheme.primary,
+                inactiveTrackColor: AppTheme.outline,
+                thumbColor: AppTheme.primary,
+                overlayColor: AppTheme.primary.withValues(alpha: 0.2),
+              ),
+              child: Slider(value: value, onChanged: onChanged),
+            ),
+            Text(
+              '${(value * 100).round()}%',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: AppTheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
           ],
         ),
       ),

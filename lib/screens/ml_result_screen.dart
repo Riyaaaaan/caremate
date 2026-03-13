@@ -28,10 +28,9 @@ class MLResultScreen extends StatelessWidget {
         break;
     }
     return Scaffold(
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Your result'),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
       ),
       body: SafeArea(
         child: Padding(
@@ -39,17 +38,39 @@ class MLResultScreen extends StatelessWidget {
           child: Column(
             children: [
               const SizedBox(height: 32),
-              Icon(icon, size: 80, color: cardColor),
-              const SizedBox(height: 24),
+              Container(
+                padding: const EdgeInsets.all(28),
+                decoration: BoxDecoration(
+                  color: cardColor.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: cardColor.withValues(alpha: 0.3), width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: cardColor.withValues(alpha: 0.2),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, size: 64, color: cardColor),
+              ),
+              const SizedBox(height: 28),
               Text(
                 category.label,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: cardColor),
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: cardColor,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               Text(
                 explanation,
-                style: Theme.of(context).textTheme.bodyLarge,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: AppTheme.onSurface,
+                      height: 1.5,
+                    ),
                 textAlign: TextAlign.center,
               ),
               const Spacer(),

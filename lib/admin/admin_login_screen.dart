@@ -50,6 +50,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -57,15 +58,34 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 48),
-              Text('Admin login', style: Theme.of(context).textTheme.headlineMedium),
+              Text(
+                'Admin login',
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
+              ),
               const SizedBox(height: 8),
-              Text('Sign in to manage users', style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colors.grey[600])),
+              Text(
+                'Sign in to manage users',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: AppTheme.onSurfaceVariant),
+              ),
               const SizedBox(height: 40),
               if (_error != null) ...[
                 Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: AppTheme.error.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                  child: Text(_error!, style: const TextStyle(color: AppTheme.error)),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.error.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.error.withValues(alpha: 0.3)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: AppTheme.error, size: 22),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(_error!, style: const TextStyle(color: AppTheme.error, fontSize: 14))),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
               ],

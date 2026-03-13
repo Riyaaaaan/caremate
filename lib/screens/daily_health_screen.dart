@@ -25,10 +25,9 @@ class _DailyHealthScreenState extends State<DailyHealthScreen> {
     final today =
         DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
     return Scaffold(
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Daily log'),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
       ),
       body: StreamBuilder<DailyHealthLog?>(
         stream: FirestoreService.dailyHealthLogStream(uid, today),
@@ -39,17 +38,28 @@ class _DailyHealthScreenState extends State<DailyHealthScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Card(
-                  color: AppTheme.primary.withValues(alpha: 0.06),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      DateFormat('EEEE, MMMM d').format(today),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: AppTheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppTheme.primary.withValues(alpha: 0.1),
+                        AppTheme.primary.withValues(alpha: 0.05),
+                      ],
                     ),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppTheme.primary.withValues(alpha: 0.15)),
+                    boxShadow: AppTheme.cardShadow,
+                  ),
+                  child: Text(
+                    DateFormat('EEEE, MMMM d').format(today),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: AppTheme.primary,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -131,18 +141,27 @@ class _WaterCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.water_drop, color: AppTheme.primary, size: 28),
-                const SizedBox(width: 12),
-                Text('Water', style: Theme.of(context).textTheme.titleLarge),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
+                  ),
+                  child: const Icon(Icons.water_drop_rounded, color: AppTheme.primary, size: 26),
+                ),
+                const SizedBox(width: 14),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Water', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(
+                      'Glasses today (goal: $goal)',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Glasses today (goal: $goal)',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: Colors.grey[600]),
             ),
             const SizedBox(height: 12),
             Row(
@@ -208,19 +227,27 @@ class _ExerciseCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.directions_walk,
-                    color: AppTheme.secondary, size: 28),
-                const SizedBox(width: 12),
-                Text('Exercise', style: Theme.of(context).textTheme.titleLarge),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.secondary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.secondary.withValues(alpha: 0.2)),
+                  ),
+                  child: const Icon(Icons.directions_walk_rounded, color: AppTheme.secondary, size: 26),
+                ),
+                const SizedBox(width: 14),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Exercise', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(
+                      'Minutes today (goal: $goalMinutes min)',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Minutes today (goal: $goalMinutes min)',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: Colors.grey[800]),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -228,14 +255,18 @@ class _ExerciseCard extends StatelessWidget {
               runSpacing: 8,
               children: _presets.map((m) {
                 final selected = minutes == m;
-                return FilterChip(
+                return                 FilterChip(
                   label: Text(m == 0 ? 'None' : '$m min'),
                   selected: selected,
                   onSelected: (_) => onChanged(m),
-                  selectedColor: AppTheme.secondary.withValues(alpha: 0.3),
+                  selectedColor: AppTheme.secondary.withValues(alpha: 0.25),
+                  checkmarkColor: AppTheme.secondary,
+                  side: BorderSide(
+                    color: selected ? AppTheme.secondary : AppTheme.outline,
+                    width: selected ? 1.5 : 1,
+                  ),
                   visualDensity: VisualDensity.compact,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 );
               }).toList(),
             ),
@@ -294,30 +325,45 @@ class _SleepCardState extends State<_SleepCard> {
           children: [
             Row(
               children: [
-                const Icon(Icons.bedtime_outlined,
-                    color: AppTheme.primary, size: 28),
-                const SizedBox(width: 12),
-                Text('Sleep', style: Theme.of(context).textTheme.titleLarge),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
+                  ),
+                  child: const Icon(Icons.bedtime_rounded, color: AppTheme.primary, size: 26),
+                ),
+                const SizedBox(width: 14),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Sleep', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(
+                      'Hours last night (e.g. 7.5)',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Hours last night (e.g. 7.5)',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: Colors.grey[600]),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _controller,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: '7.0',
                 suffixText: 'hours',
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(12))),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppTheme.outline),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppTheme.primary, width: 2),
+                ),
               ),
               onChanged: (v) {
                 final n = double.tryParse(v);
@@ -350,19 +396,27 @@ class _MoodCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.mood_outlined,
-                    color: AppTheme.secondary, size: 28),
-                const SizedBox(width: 12),
-                Text('Mood', style: Theme.of(context).textTheme.titleLarge),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.secondary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.secondary.withValues(alpha: 0.2)),
+                  ),
+                  child: const Icon(Icons.mood_rounded, color: AppTheme.secondary, size: 26),
+                ),
+                const SizedBox(width: 14),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Mood', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(
+                      'How do you feel today?',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'How do you feel today?',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: Colors.grey[600]),
             ),
             const SizedBox(height: 12),
             Row(
@@ -383,14 +437,9 @@ class _MoodCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           _labels[i],
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                fontWeight: selected ? FontWeight.w600 : null,
-                                color: selected
-                                    ? AppTheme.primary
-                                    : Colors.grey[600],
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                                color: selected ? AppTheme.primary : AppTheme.onSurfaceVariant,
                               ),
                         ),
                       ],
@@ -492,27 +541,46 @@ class _AnalyticsSectionState extends State<_AnalyticsSection> {
         : moodLogs.fold<int>(0, (s, l) => s + (l.moodScore ?? 0)) /
             moodLogs.length;
 
-    return Card(
-      color: AppTheme.primary.withValues(alpha: 0.04),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.analytics_outlined,
-                    color: AppTheme.secondary, size: 26),
-                const SizedBox(width: 10),
-                Text(
-                  'Last $_days days',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppTheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppTheme.primary.withValues(alpha: 0.06),
+            AppTheme.secondary.withValues(alpha: 0.04),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.12)),
+        boxShadow: AppTheme.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.secondary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.secondary.withValues(alpha: 0.2)),
                 ),
-              ],
-            ),
+                child: const Icon(Icons.analytics_rounded, color: AppTheme.secondary, size: 24),
+              ),
+              const SizedBox(width: 14),
+              Text(
+                'Last $_days days',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: AppTheme.primary,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+              ),
+            ],
+          ),
             const SizedBox(height: 16),
             _StatRow(
               icon: Icons.water_drop,
@@ -541,7 +609,7 @@ class _AnalyticsSectionState extends State<_AnalyticsSection> {
             ),
             const SizedBox(height: 10),
             _StatRow(
-              icon: Icons.mood_outlined,
+              icon: Icons.mood_rounded,
               label: 'Mood (avg)',
               value: moodAvg != null ? moodAvg.toStringAsFixed(1) : '—',
               goal: '1–5',
@@ -549,8 +617,7 @@ class _AnalyticsSectionState extends State<_AnalyticsSection> {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
 

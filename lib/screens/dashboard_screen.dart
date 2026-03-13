@@ -228,25 +228,53 @@ class DashboardScreen extends StatelessWidget {
   Widget _buildWelcomeCard(BuildContext context, String name, String? category) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Card(
-        color: AppTheme.primary.withValues(alpha: 0.06),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppTheme.primary.withValues(alpha: 0.12),
+              AppTheme.primary.withValues(alpha: 0.06),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppTheme.primary.withValues(alpha: 0.12), width: 1),
+          boxShadow: AppTheme.cardShadow,
+        ),
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: AppTheme.primary.withValues(alpha: 0.2),
-                child: const Icon(Icons.person_rounded, size: 32, color: AppTheme.primary),
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primary.withValues(alpha: 0.2),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: CircleAvatar(
+                  radius: 28,
+                  backgroundColor: AppTheme.primary.withValues(alpha: 0.15),
+                  child: const Icon(Icons.person_rounded, size: 32, color: AppTheme.primary),
+                ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 18),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Hello, $name', style: Theme.of(context).textTheme.titleLarge),
-                    if (category != null)
+                    Text('Hello, $name', style: Theme.of(context).textTheme.titleLarge?.copyWith(letterSpacing: -0.2)),
+                    if (category != null) ...[
+                      const SizedBox(height: 4),
                       Text(category, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppTheme.onSurfaceVariant)),
+                    ],
                   ],
                 ),
               ),
@@ -270,12 +298,21 @@ class DashboardScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  letterSpacing: -0.3,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
           if (showAction && actionLabel != null && onTap != null)
             TextButton.icon(
               onPressed: onTap,
-              icon: Icon(actionIcon, size: 18),
-              label: Text(actionLabel),
+              icon: Icon(actionIcon, size: 18, color: AppTheme.primary),
+              label: Text(
+                actionLabel,
+                style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w500),
+              ),
             ),
         ],
       ),
@@ -303,17 +340,30 @@ class _HealthChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: color.withValues(alpha: 0.2), width: 1),
             ),
-            child: Icon(icon, color: color, size: 22),
+            child: Icon(icon, color: color, size: 24),
           ),
-          const SizedBox(height: 8),
-          Text(value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
+          ),
           const SizedBox(height: 2),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppTheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                ),
+          ),
         ],
       ),
     );

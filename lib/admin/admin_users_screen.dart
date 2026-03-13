@@ -29,17 +29,28 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   Widget build(BuildContext context) {
     final users = _users ?? [];
     return Scaffold(
+      backgroundColor: AppTheme.surface,
       appBar: AppBar(
         title: const Text('Users'),
-        backgroundColor: AppTheme.primary,
-        foregroundColor: Colors.white,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.pop(),
         ),
       ),
       body: users.isEmpty
-          ? const Center(child: Text('No users yet'))
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.people_outline_rounded, size: 56, color: AppTheme.onSurfaceVariant.withValues(alpha: 0.5)),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No users yet',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            )
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView.builder(
@@ -49,15 +60,42 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   final u = users[i];
                   return Card(
                     child: ListTile(
-                      leading: const CircleAvatar(child: Icon(Icons.person)),
-                      title: Text(u.name),
-                      subtitle: Text('${u.email} • Age ${u.age}'),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                      leading: CircleAvatar(
+                        backgroundColor: AppTheme.primary.withValues(alpha: 0.12),
+                        child: const Icon(Icons.person_rounded, color: AppTheme.primary),
+                      ),
+                      title: Text(
+                        u.name,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${u.email} • Age ${u.age}',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.onSurfaceVariant),
+                        ),
+                      ),
                       trailing: u.dependencyCategory != null
-                          ? Chip(
-                              label: Text(u.dependencyCategory!, style: const TextStyle(fontSize: 12)),
-                              padding: EdgeInsets.zero,
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primary.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
+                              ),
+                              child: Text(
+                                u.dependencyCategory!,
+                                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                      color: AppTheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
                             )
-                          : const Text('Not assessed', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                          : Text(
+                              'Not assessed',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppTheme.onSurfaceVariant),
+                            ),
                     ),
                   );
                 },
