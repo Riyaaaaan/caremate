@@ -18,6 +18,9 @@ class MedicineTimeSlot {
   }
 }
 
+/// When to take medicine relative to food. null = anytime / not specified.
+enum FoodTiming { before, after, anytime }
+
 /// Days of week: 1 = Monday, 7 = Sunday. Used for frequency.
 class Medicine {
   final String? id;
@@ -29,6 +32,12 @@ class Medicine {
   /// 1 = Monday, 7 = Sunday. Empty or full week = every day.
   final List<int> daysOfWeek;
   final bool isActive;
+  /// Optional start date for the course. null = no start limit.
+  final DateTime? startDate;
+  /// Optional end date for the course. null = no end limit.
+  final DateTime? endDate;
+  /// Before food, after food, or anytime.
+  final FoodTiming foodTiming;
 
   Medicine({
     this.id,
@@ -38,6 +47,9 @@ class Medicine {
     required this.scheduleTimes,
     List<int>? daysOfWeek,
     this.isActive = true,
+    this.startDate,
+    this.endDate,
+    this.foodTiming = FoodTiming.anytime,
   }) : daysOfWeek = daysOfWeek ?? [1, 2, 3, 4, 5, 6, 7];
 
   /// True if taken every day (all 7 days).
@@ -59,6 +71,9 @@ class Medicine {
         'scheduleTimes': scheduleTimes.map((t) => t.toMap()).toList(),
         'daysOfWeek': daysOfWeek,
         'isActive': isActive,
+        if (startDate != null) 'startDate': startDate!.toIso8601String(),
+        if (endDate != null) 'endDate': endDate!.toIso8601String(),
+        'foodTiming': foodTiming.name,
       };
 
   factory Medicine.fromMap(String id, Map<String, dynamic> map) {
@@ -83,6 +98,20 @@ class Medicine {
       }
     }
     if (daysOfWeek.isEmpty) daysOfWeek = [1, 2, 3, 4, 5, 6, 7];
+    DateTime? startDate;
+    if (map['startDate'] != null) {
+      startDate = DateTime.tryParse(map['startDate'] as String);
+    }
+    DateTime? endDate;
+    if (map['endDate'] != null) {
+      endDate = DateTime.tryParse(map['endDate'] as String);
+    }
+    FoodTiming foodTiming = FoodTiming.anytime;
+    if (map['foodTiming'] != null) {
+      final s = (map['foodTiming'] as String?).toString();
+      if (s == 'before') foodTiming = FoodTiming.before;
+      if (s == 'after') foodTiming = FoodTiming.after;
+    }
     return Medicine(
       id: id,
       userId: map['userId'] as String,
@@ -91,6 +120,9 @@ class Medicine {
       scheduleTimes: scheduleTimes,
       daysOfWeek: daysOfWeek,
       isActive: map['isActive'] as bool? ?? true,
+      startDate: startDate,
+      endDate: endDate,
+      foodTiming: foodTiming,
     );
   }
 
@@ -102,6 +134,9 @@ class Medicine {
     List<MedicineTimeSlot>? scheduleTimes,
     List<int>? daysOfWeek,
     bool? isActive,
+    DateTime? startDate,
+    DateTime? endDate,
+    FoodTiming? foodTiming,
   }) =>
       Medicine(
         id: id ?? this.id,
@@ -111,5 +146,8 @@ class Medicine {
         scheduleTimes: scheduleTimes ?? this.scheduleTimes,
         daysOfWeek: daysOfWeek ?? this.daysOfWeek,
         isActive: isActive ?? this.isActive,
+        startDate: startDate ?? this.startDate,
+        endDate: endDate ?? this.endDate,
+        foodTiming: foodTiming ?? this.foodTiming,
       );
 }

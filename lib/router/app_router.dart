@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../models/medicine.dart';
 import '../screens/splash_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
@@ -29,6 +30,10 @@ class AppRouter {
       GoRoute(path: '/ml-result', builder: (_, __) => const MLResultScreen()),
       GoRoute(path: '/dashboard', builder: (_, __) => const MainShellScreen()),
       GoRoute(path: '/add-medicine', builder: (_, __) => const AddMedicineScreen()),
+      GoRoute(
+        path: '/medicine/edit',
+        builder: (_, state) => AddMedicineScreen(initialMedicine: state.extra as Medicine?),
+      ),
       GoRoute(path: '/reminders', builder: (_, __) => const RemindersScreen()),
       GoRoute(path: '/history', builder: (_, __) => const HistoryScreen()),
       GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../services/auth_service.dart';
 import '../../services/firestore_service.dart';
 import '../../services/notification_service.dart';
@@ -11,10 +12,12 @@ import '../../theme/app_theme.dart';
 const _dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 class AddMedicineScreen extends StatefulWidget {
-  const AddMedicineScreen({super.key, this.onSaved});
+  const AddMedicineScreen({super.key, this.onSaved, this.initialMedicine});
 
   /// When set (e.g. when shown in main shell), called after save instead of popping.
   final VoidCallback? onSaved;
+  /// When set, form is in edit mode: prefilled and save updates instead of adding.
+  final Medicine? initialMedicine;
 
   @override
   State<AddMedicineScreen> createState() => _AddMedicineScreenState();
@@ -29,6 +32,28 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
   /// Selected weekdays (1 = Monday … 7 = Sunday). Used when _everyDay is false.
   final Set<int> _selectedDays = {1, 2, 3, 4, 5, 6, 7};
   bool _loading = false;
+  DateTime? _startDate;
+  DateTime? _endDate;
+  FoodTiming _foodTiming = FoodTiming.anytime;
+
+  @override
+  void initState() {
+    super.initState();
+    final m = widget.initialMedicine;
+    if (m != null) {
+      _nameController.text = m.name;
+      _dosageController.text = m.dosage;
+      for (final slot in m.scheduleTimes) {
+        _times.add(TimeOfDay(hour: slot.hour, minute: slot.minute));
+      }
+      _everyDay = m.isEveryDay;
+      _selectedDays.clear();
+      _selectedDays.addAll(m.daysOfWeek);
+      _startDate = m.startDate;
+      _endDate = m.endDate;
+      _foodTiming = m.foodTiming;
+    }
+  }
 
   @override
   void dispose() {
@@ -64,6 +89,10 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select at least one day')));
       return;
     }
+    if (_startDate != null && _endDate != null && _endDate!.isBefore(_startDate!)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('End date must be on or after start date')));
+      return;
+    }
     final uid = context.read<AuthService>().currentUser?.uid;
     if (uid == null) return;
     setState(() => _loading = true);
@@ -73,33 +102,62 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
         .toList();
     final daysOfWeek = _daysOfWeek;
 
+    final isEdit = widget.initialMedicine != null;
     final medicine = Medicine(
+      id: widget.initialMedicine?.id,
       userId: uid,
       name: name,
       dosage: _dosageController.text.trim().isEmpty ? 'As prescribed' : _dosageController.text.trim(),
       scheduleTimes: scheduleTimes,
       daysOfWeek: daysOfWeek,
+      isActive: widget.initialMedicine?.isActive ?? true,
+      startDate: _startDate,
+      endDate: _endDate,
+      foodTiming: _foodTiming,
     );
-    final id = await FirestoreService.addMedicine(medicine);
 
-    int notifId = id.hashCode;
-    for (final day in daysOfWeek) {
-      for (final slot in scheduleTimes) {
-        await NotificationService.scheduleMedicineReminderOnDay(
-          id: notifId,
-          title: 'CareMate reminder',
-          body: 'Time for ${medicine.name}',
-          dayOfWeek: day,
-          hour: slot.hour,
-          minute: slot.minute,
-        );
-        notifId++;
+    if (isEdit) {
+      await NotificationService.cancelMedicineReminders(
+        medicine.id,
+        widget.initialMedicine!.daysOfWeek,
+        widget.initialMedicine!.scheduleTimes,
+      );
+      await FirestoreService.updateMedicine(medicine);
+      int notifId = medicine.id!.hashCode;
+      for (final day in daysOfWeek) {
+        for (final slot in scheduleTimes) {
+          await NotificationService.scheduleMedicineReminderOnDay(
+            id: notifId,
+            title: 'CareMate reminder',
+            body: 'Time for ${medicine.name}',
+            dayOfWeek: day,
+            hour: slot.hour,
+            minute: slot.minute,
+          );
+          notifId++;
+        }
+      }
+    } else {
+      final id = await FirestoreService.addMedicine(medicine);
+      int notifId = id.hashCode;
+      for (final day in daysOfWeek) {
+        for (final slot in scheduleTimes) {
+          await NotificationService.scheduleMedicineReminderOnDay(
+            id: notifId,
+            title: 'CareMate reminder',
+            body: 'Time for ${medicine.name}',
+            dayOfWeek: day,
+            hour: slot.hour,
+            minute: slot.minute,
+          );
+          notifId++;
+        }
       }
     }
 
     setState(() => _loading = false);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Medicine added')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isEdit ? 'Reminder updated' : 'Medicine added')));
     if (widget.onSaved != null) {
       widget.onSaved!();
     } else {
@@ -109,9 +167,10 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEdit = widget.initialMedicine != null;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add medicine'),
+        title: Text(isEdit ? 'Edit reminder' : 'Add medicine'),
         backgroundColor: AppTheme.primary,
         foregroundColor: Colors.white,
       ),
@@ -135,6 +194,67 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
                 prefixIcon: Icon(Icons.science_outlined),
               ),
             ),
+            const SizedBox(height: 24),
+            Text('Take with food', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            SegmentedButton<FoodTiming>(
+              segments: const [
+                ButtonSegment(value: FoodTiming.anytime, label: Text('Anytime')),
+                ButtonSegment(value: FoodTiming.before, label: Text('Before food')),
+                ButtonSegment(value: FoodTiming.after, label: Text('After food')),
+              ],
+              selected: {_foodTiming},
+              onSelectionChanged: (s) => setState(() => _foodTiming = s.first),
+            ),
+            const SizedBox(height: 24),
+            Text('Start & end date (optional)', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.calendar_today, size: 18),
+                    label: Text(_startDate == null ? 'Start date' : DateFormat.yMMMd().format(_startDate!)),
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _startDate ?? DateTime.now(),
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) setState(() => _startDate = picked);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.event, size: 18),
+                    label: Text(_endDate == null ? 'End date' : DateFormat.yMMMd().format(_endDate!)),
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _endDate ?? _startDate ?? DateTime.now(),
+                        firstDate: _startDate ?? DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) setState(() => _endDate = picked);
+                    },
+                  ),
+                ),
+              ],
+            ),
+            if (_startDate != null || _endDate != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: TextButton(
+                  onPressed: () => setState(() {
+                    _startDate = null;
+                    _endDate = null;
+                  }),
+                  child: const Text('Clear dates'),
+                ),
+              ),
             const SizedBox(height: 24),
             Text('Frequency (days)', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
@@ -185,7 +305,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
               runSpacing: 8,
               children: [
                 ..._times.map((t) => Chip(
-                      label: Text('${t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod}:${t.minute.toString().padLeft(2, '0')} ${t.period == DayPeriod.am ? 'AM' : 'PM'}'),
+                      label: Text(DateFormat.jm().format(DateTime(2000, 1, 1, t.hour, t.minute))),
                       onDeleted: () => setState(() => _times.remove(t)),
                     )),
                 ActionChip(
@@ -198,7 +318,7 @@ class _AddMedicineScreenState extends State<AddMedicineScreen> {
             const SizedBox(height: 32),
             FilledButton(
               onPressed: _loading ? null : _save,
-              child: _loading ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Save'),
+              child: _loading ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(isEdit ? 'Update' : 'Save'),
             ),
           ],
         ),

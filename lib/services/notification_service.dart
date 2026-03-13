@@ -123,6 +123,16 @@ class NotificationService {
     await _plugin.cancel(id);
   }
 
+  /// Cancel all scheduled notification reminders for a medicine (same id pattern as scheduleMedicineReminderOnDay).
+  static Future<void> cancelMedicineReminders(String? medicineId, List<int> daysOfWeek, List<dynamic> scheduleTimes) async {
+    if (medicineId == null) return;
+    int notifId = medicineId.hashCode;
+    final count = daysOfWeek.length * scheduleTimes.length;
+    for (int i = 0; i < count; i++) {
+      await _plugin.cancel(notifId + i);
+    }
+  }
+
   static Future<void> cancelAll() async {
     await _plugin.cancelAll();
   }
